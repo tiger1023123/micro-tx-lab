@@ -6,6 +6,7 @@ import stock_data as SD, stocks as K, judge as J
 M = f"{SD.G}maxhse/tw-stock-data/HEAD/data/"; day0 = np.datetime64("1970-01-01")
 REPO = "https://github.com/chenyicheng2008/TWSTOCK/releases/download/latest/tw_all_daily_1yr.csv.gz"
 # 和 stocks.py 同樣的比例標準：5/6 檔賺、3/6 檔贏過抱著、三段都賺＝可行；4/6 檔賺＝觀察中
+NEW = {"ANT"}   # 剛上市、使用者指定要看的美股：資料不到 130 天先只列現況（不評），滿了自動照一般規則
 def judge(R):
     n = len(R); win = sum(r[0] > 0 for r in R); beat = sum(r[1]/max(r[2],.01) > r[3]/max(r[4],.01) for r in R); ann = float(np.mean([r[1] for r in R]))
     sg = [float(np.mean([r[5][i] for r in R if r[5][i] is not None])) for i in range(3)]
@@ -63,7 +64,7 @@ def load_us():
         a = np.array([u["t"],u["o"],u["h"],u["l"],u["c"],u["v"]],dtype=object).T.tolist(); L = a[-1][0]; a += [z for z in new[c] if z[0] > L]
         x = pd.DataFrame(a, columns=["t","o","h","l","c","v"]).astype(float); x["day"] = pd.to_datetime(x.t, unit="D").dt.date; return c, x
     with ThreadPoolExecutor(24) as e: R = dict(e.map(one, code))
-    names = {**G.get("names",{}), **dict(SD.US)}; return {c:x for c,x in R.items() if x is not None and len(x) > 80}, names, etf
+    names = {**G.get("names",{}), **dict(SD.US)}; return {c:x for c,x in R.items() if x is not None and (len(x) > 80 or c in NEW and len(x) > 20)}, names, etf
 
 def test(a):
     c, d = a; pc = d.c.shift(1); d["atr"] = pd.concat([d.h-d.l,(d.h-pc).abs(),(d.l-pc).abs()],axis=1).max(axis=1).rolling(20).mean(); d["t"] = pd.to_datetime(d.day); days = d.day.tolist()
@@ -79,6 +80,10 @@ def run(verify=True):
     order = sorted(v for c,v in HR.items() if c not in etf)
     for c in HR:
         x = D[c].reset_index(drop=True); f = J.facts(x); us.append(pack(c, names.get(c,"") or c, f, J.us(f), None, None, None, float(x.v.iloc[-1])*f["L"]/1e5, str(x.day.iloc[-1]), "us", round(100*np.searchsorted(order,HR[c])/len(order))))   # v 是千股 → 億美元
+    for c in sorted((NEW & D.keys())-HR.keys()):                          # 新上市：沒有季線，也不估 20 天範圍和半年強弱
+        x = D[c].reset_index(drop=True); f = J.facts(x); f["brk"] = False
+        if len(x) < 60: f["m60"] = None
+        r = pack(c, names.get(c,"") or c, f, None, None, None, None, float(x.v.iloc[-1])*f["L"]/1e5, str(x.day.iloc[-1]), "us"); r[13] = r[14] = None; us.append(r)
     out = dict(tw=sorted(tw,key=lambda r:-r[15]), us=sorted(us,key=lambda r:-r[15])); S = None
     if verify:
         A = [(c, SD.clean(x)) for c,x in D.items() if c not in etf and len(x) > 750 and not J.bad(x.c)]   # 至少 3 年資料，而且股價沒有異常跳動

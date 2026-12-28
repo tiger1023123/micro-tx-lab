@@ -94,8 +94,8 @@ def verdict_tw(U, B):
     bar = f'<div class="breadth" role="img" aria-label="偏多和略偏多 {n["2"]+n["1"]} 檔、中性 {n["0"]} 檔、偏弱 {n["-1"]} 檔"><i class="up" style="width:{(n["2"]+n["1"])/tot*100:.1f}%"></i><i class="mid" style="width:{w_("0")}"></i><i class="dn" style="width:{w_("-1")}"></i></div>'
     return lead, bar+warn, how, (("","全部"),("1","偏多"),("-1","偏弱"))
 def verdict_us(U):
-    n = {k: sum(x[4]==k for x in U) for k in (1,0,-1)}; tot = len(U)
-    lead = f'{tot:,} 檔裡，<b class="g">{n[1]:,} 檔趨勢向上</b>，{n[0]:,} 檔盤整，<b class="r">{n[-1]:,} 檔趨勢向下</b>。'
+    n = {k: sum(x[4]==k for x in U) for k in (1,0,-1)}; tot = sum(n.values()); new = [x[1] for x in U if x[4] is None]
+    lead = f'{tot:,} 檔裡，<b class="g">{n[1]:,} 檔趨勢向上</b>，{n[0]:,} 檔盤整，<b class="r">{n[-1]:,} 檔趨勢向下</b>。{"、".join(new)+" 剛上市，資料還不夠判斷。" if new else ""}'
     bar = "".join(f'<i class="{c}" style="width:{n[k]/tot*100:.1f}%"></i>' for k,c in ((1,"up"),(0,"mid"),(-1,"dn")))
     how = '<details class="in"><summary>為什麼美股不說偏多、偏空？</summary><p>台股有用的理由，搬到美股都沒用。我們用 2014～2021 年的 576 檔測了 20 種，包括接近新高、放量突破、跌破均線、強勢股、大漲大跌之後，沒有一種能穩定贏過其他股票。</p><p>所以這裡只寫趨勢現況。向上是在月線、季線之上，向下是都在之下。美股也沒有每天公布的三大法人買賣超。</p></details>'
     return lead, f'<div class="breadth" role="img" aria-label="向上 {n[1]} 檔、盤整 {n[0]} 檔、向下 {n[-1]} 檔">{bar}</div>', how, (("","全部"),("1","向上"),("-1","向下"))

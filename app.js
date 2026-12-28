@@ -151,20 +151,20 @@ self.__scan=async()=>{const raw=await load('trades.json');ROLL=raw.find(s=>s.id=
 $('#fee').oninput=e=>{state.fee=+e.target.value;costs()};$('#slip').oninput=e=>{state.slip=+e.target.value;costs()};$('#lots').oninput=e=>{state.lots=+e.target.value;costs()};$('#margin').oninput=e=>{const v=+e.target.value;if(v>=1000){state.margin=v;costs()}};$('#reset').onclick=()=>{Object.assign(state,{fee:30,slip:2,lots:1,margin:+$('#pF').dataset.margin});$('#margin').value=state.margin;costs()};
 
 // 全市場：關注、搜尋、篩選。每檔的欄位順序見 universe.py 的 pack()
-const WDEF={tw:['0050','0056','2330','2317','2454','2382'],us:['AAPL','NVDA','MSFT','GOOG','META','TSLA']},UI={tw:{q:'',v:'',o:'v',n:20},us:{q:'',v:'',o:'v',n:20}};
+const WDEF={tw:['0050','0056','2330','2317','2454','2382'],us:['AAPL','NVDA','MSFT','GOOG','META','TSLA','ANT']},UI={tw:{q:'',v:'',o:'v',n:20},us:{q:'',v:'',o:'v',n:20}};
 const watch=mk=>{try{const a=JSON.parse(localStorage.getItem('watch_'+mk));if(Array.isArray(a))return a}catch{}return state['w_'+mk]||WDEF[mk]},setWatch=(mk,a)=>{state['w_'+mk]=a;try{localStorage.setItem('watch_'+mk,JSON.stringify(a))}catch{}};
 const dec=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
-const side=(s,mk)=>s==null?9:mk==='us'?s:s>=2?1:s<0?-1:0,TAG={tw:s=>s==null?'不評':s>=2?'偏多':s===1?'略偏多':s===0?'中性':'偏弱',us:s=>s>0?'向上':s<0?'向下':'盤整'};
+const side=(s,mk)=>s==null?9:mk==='us'?s:s>=2?1:s<0?-1:0,TAG={tw:s=>s==null?'不評':s>=2?'偏多':s===1?'略偏多':s===0?'中性':'偏弱',us:s=>s==null?'新上市':s>0?'向上':s<0?'向下':'盤整'};
 const HIST={2:'過去同樣判斷的股票，20 天後平均比其他股票多賺 1.6%，56% 贏過一半的股票。',1:'過去同樣判斷的股票，20 天後平均比其他股票多賺 0.8%，55% 贏過一半的股票。',0:'過去同樣判斷的股票，表現和其他股票差不多，沒有優勢。','-1':'過去同樣判斷的股票，20 天後平均比其他股票少賺 0.6%。'};
-function stk(r,mk){const [c,nm,px,ch,sc,hi,m20,m60,i5,f5,vr,brk,inv,lo,up,,,rs]=r,v=side(sc,mk),cls=v===1||(mk==='tw'&&sc===1)?'up':v===-1?'dn':'mid',on=watch(mk).includes(c),tw=mk==='tw',ma=px>Math.max(m20,m60)?1:px<Math.min(m20,m60)?-1:0;
+function stk(r,mk){const [c,nm,px,ch,sc,hi,m20,m60,i5,f5,vr,brk,inv,lo,up,,,rs]=r,v=side(sc,mk),cls=v===1||(mk==='tw'&&sc===1)?'up':v===-1?'dn':'mid',on=watch(mk).includes(c),tw=mk==='tw',nw=!tw&&sc==null,ma=px>Math.max(m20,m60)?1:px<Math.min(m20,m60)?-1:0;
  const net=(n,x)=>x==null?'':`${n}${x>0?'買超':x<0?'賣超':'沒有買賣'}${x?` ${Math.abs(x)}%`:''}`;
- const T=[[hi>-5?1:hi<-30?-1:0,'位置',`離一年最高價 ${Math.abs(hi)}%。在月線 ${dec(m20)}、季線 ${dec(m60)} ${ma>0?'之上':ma<0?'之下':'之間'}`,hi>-5?'近高點':hi<-30?'離很遠':'中間']];
+ const T=nw?[[0,'位置',`離上市後最高價 ${Math.abs(hi)}%。在月線 ${dec(m20)} ${px>m20?'之上':'之下'}，上市還不久，${m60==null?'沒有季線':'資料還不夠'}`,'新上市']]:[[hi>-5?1:hi<-30?-1:0,'位置',`離一年最高價 ${Math.abs(hi)}%。在月線 ${dec(m20)}、季線 ${dec(m60)} ${ma>0?'之上':ma<0?'之下':'之間'}`,hi>-5?'近高點':hi<-30?'離很遠':'中間']];
  if(tw&&i5!=null)T.push([i5>2?1:f5<0&&i5<=0?-1:0,'三大法人',`5 天占成交量：${net('投信',i5)}，${net('外資',f5)}`,i5>2?'投信買':f5<0&&i5<=0?'都沒買':'普通']);
  T.push([brk?1:0,'成交量',`今天是 20 天平均的 ${vr} 倍${brk?'。最近放量創一年新高':''}`,brk?'放量新高':vr>=1.5?'量大':vr<=.6?'量小':'正常']);
  if(!tw&&rs!=null)T.push([rs>=80?1:rs<20?-1:0,'強弱',`最近半年漲幅贏過 ${rs}% 的美股`,rs>=80?'強':rs<20?'弱':'中等']);
- const L=[];if(tw)L.push(sc==null?`<p>${c[0]==='0'?'ETF 沒有測過，只列現況。':'成交太少或資料不夠，只列現況。'}</p>`:`<p>${HIST[sc>=2?2:sc<0?-1:sc]}</p>`);
+ const L=nw?['<p>上市還不到半年，資料不夠，先只列現況，不判斷趨勢。</p>']:[];if(tw)L.push(sc==null?`<p>${c[0]==='0'?'ETF 沒有測過，只列現況。':'成交太少或資料不夠，只列現況。'}</p>`:`<p>${HIST[sc>=2?2:sc<0?-1:sc]}</p>`);
  if(inv!=null)L.push(`<div><span>什麼時候判斷就不算數</span><b>收盤${sc>0?'跌破':'站上'} ${dec(inv)}</b></div>`);
- L.push(`<div><span>放 20 天，8 成機會落在</span><b>${dec(px*(1+lo/100))}～${dec(px*(1+up/100))}</b><small>${lo}%～+${up}%</small></div>`.replace('-','−'));
+ if(lo!=null)L.push(`<div><span>放 20 天，8 成機會落在</span><b>${dec(px*(1+lo/100))}～${dec(px*(1+up/100))}</b><small>${lo}%～+${up}%</small></div>`.replace('-','−'));
  return`<details class="stk ${cls}"><summary><span class="nm"><b>${esc(nm)}</b><small>${esc(c)}</small></span><span class="px"><b class="num">${dec(px)}</b><small class="${ch>0?'g':ch<0?'r':''}">${ch>0?'+':ch<0?'−':''}${Math.abs(ch).toFixed(2)}%</small></span><strong${mk==='tw'&&sc===1?' class="sm"':''}>${TAG[mk](sc)}</strong></summary><ul class="why">${T.map(t=>`<li class="${t[0]>0?'up':t[0]<0?'dn':'mid'}"><span>${t[3]}</span><div><b>${t[1]}</b><p>${t[2]}</p></div></li>`).join('')}</ul><div class="odds">${L.join('')}</div><button class="star" data-star="${esc(c)}">${on?'從關注移除':'加到關注'}</button></details>`}
 async function market(mk){const W=$(`[data-watch="${mk}"]`),L=$(`[data-list="${mk}"]`),F=$(`[data-find="${mk}"]`),N=$(`[data-cnt="${mk}"]`),u=UI[mk];try{const A=(await load('all.json'))[mk];
  const stars=box=>$$('[data-star]',box).forEach(b=>b.onclick=()=>{const c=b.dataset.star,a=watch(mk);setWatch(mk,a.includes(c)?a.filter(x=>x!==c):[...a,c]);dw();dl()});
