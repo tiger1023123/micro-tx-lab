@@ -53,7 +53,7 @@ def compute(m, dres, B, N=None):
     li = "".join(f'<li class="{"up" if a>0 else "dn" if a<0 else "mid"}"><span>{w}</span><div><b>{n}</b><p>{t}</p></div></li>' for a,w,n,t in R)
     att = " ".join(f'data-{k}="{z:.1f}"' for k,z in dict(c=q.c, ma20=q.ma20, ma60=q.ma60).items())
     tb = "".join(f'<tr><td>{n}</td><td>{a:+.2f}%</td><td>{b:+.2f}%</td></tr>' for n,a,b in TEST).replace("-","−")
-    # 首頁＝今日。@@K線@@ 由 web.py 換成K線圖。更新按鈕會叫「手動更新按鈕」排程執行一次 engine.py
+    # 首頁＝今日。@@K線@@ 由 web.py 換成K線圖。更新按鈕會叫「更新按鈕（含即時報價與新聞）」排程執行一次 engine.py
     page = f'''<section id="pW"><div class="hero"><div class="wrap"><p class="when" id="vt">{title}</p><h1 id="vw" class="{cls}">{word}</h1><p class="lead" id="vs">在月線、季線{"之上" if v>0 else "之下" if v<0 else "之間"}。這是現況，不是預測</p>
 <div class="ctl"><button class="pri" data-upd>更新</button><label id="try" {att}><span>現在價格</span><input type="number" id="now" inputmode="numeric" min="1000" step="1" placeholder="例如 @@現價@@"></label></div><p class="hint">按「更新」會抓一次當下報價，約 2～4 分鐘。趨勢用收盤價判斷；填入現在的微台價格，可以馬上重新判斷。</p>
 <p class="upd" data-built="{now.timestamp():.0f}"><b data-msg role="status">最後更新 {now:%m/%d %H:%M}</b><span>{data}</span><span>@@報價@@</span></p></div>@@K線@@</div>

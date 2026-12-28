@@ -206,7 +206,7 @@ const tryNow=()=>{const p=+$('#now').value,d=$('#try').dataset,c=+d.c,a=+d.ma20,
 $('#now').oninput=e=>{state.now=e.target.value;tryNow()};
 
 // 更新按鈕：請排程立刻重抓行情、重算、更新這個網頁
-const TASK='trig_01QAzfwoLgR3Uw7AvvaURNUC',CONN='Claude Code Remote',BUILT=+$('.upd').dataset.built*1000,sleep=t=>new Promise(r=>setTimeout(r,t));
+const TASK='trig_01Kp9h1UmLLLkgmfZLDaoZ5A',CONN='Claude Code Remote',BUILT=+$('.upd').dataset.built*1000,sleep=t=>new Promise(r=>setTimeout(r,t));
 const say=(t,busy)=>{$$('[data-msg]').forEach(e=>e.textContent=t);$$('[data-upd]').forEach(b=>{b.disabled=!!busy;b.textContent=busy?'更新中':'更新'})};
 const keep=v=>{try{v?localStorage.setItem('upd',v):localStorage.removeItem('upd')}catch{}},kept=()=>{try{return+localStorage.getItem('upd')||0}catch{return 0}};
 const ERR={server_not_connected:'這裡連不到排程功能。請在電腦或手機的 claude.ai 打開這個網站再按一次。',consent_required:'需要你先按「允許」，才能從這裡啟動更新。請再按一次。',approval_required:'需要你先按「允許」，才能從這裡啟動更新。請再按一次。',not_granted:'需要你先按「允許」，才能從這裡啟動更新。請再按一次。',needs_reauth:'排程功能要重新登入，請到 claude.ai 的連接器設定處理。',rate_limited:'按太多次了，請過幾分鐘再試。'};
