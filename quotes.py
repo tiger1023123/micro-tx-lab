@@ -71,6 +71,19 @@ def keep(live, old, idx):
         if o and len(o) > 4 and o[4][:10] > day.get(n, "0") and now()-dt.datetime.fromisoformat(o[4]) < dt.timedelta(4): out[n] = o
     if len(miss) == len(ALL): return out, "這次沒抓到當下報價，跑馬燈是上一次的報價或收盤價"
     return out, f"報價抓到 {now():%m/%d %H:%M}"+(f"，這幾項沒抓到：{'、'.join(miss)}" if miss else "")
+def keep_q(uni, old):
+    """個股：這次沒抓到的沿用上一次的報價，除非收盤資料已經追上那一天。時間文字開頭是 MM/DD，用離今天最近的那一年判斷"""
+    if not old: return
+    q = uni["q"]; I = {l:i for i,l in enumerate(q["L"])}; n = now().replace(tzinfo=None)
+    def day(l): return max((d for y in (n.year,n.year-1) if (d := dt.datetime.strptime(f"{y}/{l[:5]}", "%Y/%m/%d")) <= n), default=n)
+    D = [day(l) for l in old["L"]]
+    for mk in ("tw","us"):
+        for r in uni[mk]:
+            z = old[mk].get(r[0])
+            if r[0] in q[mk] or not z or n-D[z[2]] > dt.timedelta(5) or f"{D[z[2]]:%Y-%m-%d}" <= r[16]: continue
+            l = old["L"][z[2]]
+            if l not in I: I[l] = len(q["L"]); q["L"].append(l)
+            q[mk][r[0]] = [z[0], z[1], I[l]]
 def run(uni):
     """回傳 (跑馬燈 {名稱: [價, 漲跌, 漲跌幅, 時間]}, 個股 {L: 時間清單, tw/us: {代號: [價, 漲跌%, 時間編號]}})"""
     d = uni["tw"][0][16]; tw = [r[0] for r in uni["tw"]]; us = [r[0] for r in uni["us"]]

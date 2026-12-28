@@ -101,6 +101,7 @@ if __name__ == "__main__":
     try: stk = stocks.run_all(); json.dump(stk, open("stocks.json","w"), ensure_ascii=False)
     except Exception as e: stk = json.load(open("stocks.json.prev")); print("⚠️ 股票資料這次沒抓到，沿用上一次的：", type(e).__name__, e)
     old = json.load(open("stocks.json.prev")) if os.path.exists("stocks.json.prev") else {}
+    oldq = json.load(open("all.json")).get("q") if os.path.exists("all.json") else None      # 上一次的個股報價
     try:                                                                     # 全市場今日判斷；美股有新資料才重跑全部股票的策略驗證
         new = old.get("wide_end") != stk["us"]["end"] or set(old.get("wide",{})) != {s[0] for s in stocks.LIST}|{"_start","_bad"}
         uni, wide = universe.run(new); json.dump(uni, open("all.json","w"), ensure_ascii=False, separators=(",",":"))
@@ -115,8 +116,9 @@ if __name__ == "__main__":
     dc = mins[mins.day]; dc = dc.groupby(dc.t.dt.date).close.last(); a,b = dc.iloc[-2:]                      # 微台日盤收盤（換月已調整）
     stk["idx"] = [["台指期","微台近月",float(b),float(b-a),float(b/a-1),str(dc.index[-1])]]+[q for q in stk.get("idx",[]) if q[0]!="台指期"]
     live = {}
-    try: live, uni["q"] = quotes.run(uni); json.dump(uni, open("all.json","w"), ensure_ascii=False, separators=(",",":"))      # 當下報價，只給人看
-    except Exception as e: uni.pop("q",None); print("⚠️ 當下報價沒抓到，先顯示收盤價：", type(e).__name__, e)
+    try: live, uni["q"] = quotes.run(uni)                                      # 當下報價，只給人看
+    except Exception as e: uni["q"] = {"L":[],"tw":{},"us":{}}; print("⚠️ 當下報價沒抓到，先顯示收盤價：", type(e).__name__, e)
+    quotes.keep_q(uni, oldq); json.dump(uni, open("all.json","w"), ensure_ascii=False, separators=(",",":"))
     stk["live"], stk["live_msg"] = quotes.keep(live, old.get("live"), stk["idx"])
     stk["news"] = news.run(old.get("news"))                                  # 首頁新聞標題
     json.dump(stk, open("stocks.json","w"), ensure_ascii=False)
