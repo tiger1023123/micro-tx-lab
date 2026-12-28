@@ -59,7 +59,7 @@ def compute(m, dres, B, N=None):
 <p class="upd" data-built="{now.timestamp():.0f}"><b data-msg role="status">最後更新 {now:%m/%d %H:%M}</b><span>{data}</span></p></div>@@K線@@</div>
 <div class="wrap"><h2>今天會晃多大</h2><div class="rngs"><div><span>一般</span><b class="num">{f0(usual)} 點</b><small>1 口約 {f0(usual*10)} 元</small></div><div><span>晃比較大的日子</span><b class="num">{f0(big)} 點</b><small>1 口約 {f0(big*10)} 元</small></div></div><p class="note">日盤最高到最低的差距。過去 5 年，77% 的日子沒有超過「{f0(big)} 點」。停損設得比平常的晃動還小，很容易被掃掉。</p>
 <h2>今天怎麼做</h2><div class="acts">{do}</div>
-<h2>大盤現況</h2><ul class="why" id="vy">{li}</ul>
+@@新聞@@<h2>大盤現況</h2><ul class="why" id="vy">{li}</ul>
 <details class="in"><summary>這些能拿來猜漲跌嗎？不能</summary><p>我們測了 31 種大盤訊號，沒有一種夠可靠。下面是看到訊號後，隔天 08:45 開盤買台指期、收盤賣，比平常日子多賺或少賺多少：</p><table class="cm"><thead><tr><th>訊號</th><th>2015～2021</th><th>2022～2026</th></tr></thead><tbody>{tb}</tbody></table><p class="note">最常被當成依據的是美股。前一晚費半大跌，隔天台指期確實大多下跌，但 08:45 開盤時就已經跌完了，開盤後才進場賺不到。成交量放大兩段都是正的，但差距很小，分不出是不是運氣。</p></details></div></section>'''
     print("今日", title, word, "晃動", round(usual), round(big), [(n,w) for _,w,n,_ in R], "|", data)
     return page

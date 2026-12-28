@@ -4,7 +4,7 @@ import pandas as pd, numpy as np, json, html, os, datetime as dt
 from strategies import STRATEGIES
 from day_strategies import DAY
 from swing_strategies import SWING
-import day_engine, swing_engine, charts, web, market, codes, stocks, universe, stock_data
+import day_engine, swing_engine, charts, web, market, codes, stocks, universe, stock_data, news
 CAP, FEE, TAX, SLIP, PV = 300000, 30, 0.00002, 2, 10
 TF = {"5":"5分K","15":"15分K","D":"日K","45":"45分K","60":"60分K"}
 DAILY = "https://raw.githubusercontent.com/Acacer22100/taifex/HEAD/lab-v3/data/curated/"
@@ -114,6 +114,7 @@ if __name__ == "__main__":
     big = stock_data.big()                                                     # 大盤：季線、三大法人、成交值
     dc = mins[mins.day]; dc = dc.groupby(dc.t.dt.date).close.last(); a,b = dc.iloc[-2:]                      # 微台日盤收盤（換月已調整）
     stk["idx"] = [["台指期","微台近月",float(b),float(b-a),float(b/a-1),str(dc.index[-1])]]+[q for q in stk.get("idx",[]) if q[0]!="台指期"]
+    stk["news"] = news.run(old.get("news"))                                  # 首頁新聞標題
     json.dump(stk, open("stocks.json","w"), ensure_ascii=False)
     web.build(res, dres, data["D"], market.compute(mins, dres, big, nt), stk, uni, big)
     for r in list(dres.values())+[z for q in res.values() for z in q.values()]: r.pop("log",None); r.pop("sig",None)
