@@ -14,11 +14,11 @@ def get(u, body=None):
 def tag(t, live, tz=TZ, end="收盤"): return f"{t.astimezone(TZ):%m/%d %H:%M}" if live else f"{t.astimezone(tz):%m/%d} {end}"
 num = lambda s: float(s) if s not in (None,"","-") else 0.0
 
-def tmf():
-    """微台近月（成交量最大的月份）：日盤、夜盤取最新的一筆。漲跌是和期交所的參考價（前一個結算價）比"""
+def fut(cid, sess=(0,1)):
+    """期交所：cid 是 TMF（微台）或 TXF（台指期大台），sess 0＝日盤、1＝夜盤，取最新的一筆。只看近月（成交量最大的月份）。漲跌是和期交所的參考價（前一個結算價）比"""
     best = None
-    for night in (0,1):
-        try: L = get("https://mis.taifex.com.tw/futures/api/getQuoteList", dict(MarketType=str(night),SymbolType="F",KindID="1",CID="TMF",ExpireMonth="",RowSize="全部",PageNo="",SortColumn="",AscDesc="A"))["RtData"]["QuoteList"]
+    for night in sess:
+        try: L = get("https://mis.taifex.com.tw/futures/api/getQuoteList", dict(MarketType=str(night),SymbolType="F",KindID="1",CID=cid,ExpireMonth="",RowSize="全部",PageNo="",SortColumn="",AscDesc="A"))["RtData"]["QuoteList"]
         except Exception: continue
         L = [q for q in L if q["SymbolID"][-2:] == ("-M" if night else "-F") and num(q["CLastPrice"]) and num(q["CRefPrice"]) and q["CTime"]]
         if not L: continue
@@ -26,7 +26,7 @@ def tmf():
         if night and t.hour < 12: t += dt.timedelta(1)                    # 夜盤過了半夜，日期還是寫開盤那天
         if best is None or t > best[0]: best = (t, num(q["CLastPrice"]), num(q["CRefPrice"]), night)
     if not best: raise ValueError("期交所沒有報價")
-    t, p, r, night = best; return p, r, tag(t, now()-t < dt.timedelta(minutes=20), end="夜盤收盤" if night else "收盤")
+    t, p, r, night = best; return t, p, r, tag(t, now()-t < dt.timedelta(minutes=20), end="夜盤收盤" if night else "收盤")
 
 def twse(codes):
     """證交所：一次最多 50 檔，間隔 1.8 秒才不會被擋；偶爾會失敗，再試一次。codes 例如 tse_2330.tw"""
@@ -62,6 +62,15 @@ def yahoo(syms, tz):
         except (KeyError, IndexError, TypeError): pass
     return out
 
+ALL = ["台指期夜盤","微台近月","加權指數","櫃買指數",*[n for n,_ in US]]
+def keep(live, old, idx):
+    """這次沒抓到的，沿用上一次的報價（除非收盤資料已經比它新）。回傳 (合併後, 首頁要顯示的說明)"""
+    miss = [n for n in ALL if n not in live]; day = {x[1]: x[5] for x in idx}; out = dict(live)
+    for n in miss:
+        o = (old or {}).get(n)
+        if o and len(o) > 4 and o[4][:10] > day.get(n, "0") and now()-dt.datetime.fromisoformat(o[4]) < dt.timedelta(4): out[n] = o
+    if len(miss) == len(ALL): return out, "這次沒抓到當下報價，跑馬燈是上一次的報價或收盤價"
+    return out, f"報價抓到 {now():%m/%d %H:%M}"+(f"，這幾項沒抓到：{'、'.join(miss)}" if miss else "")
 def run(uni):
     """回傳 (跑馬燈 {名稱: [價, 漲跌, 漲跌幅, 時間]}, 個股 {L: 時間清單, tw/us: {代號: [價, 漲跌%, 時間編號]}})"""
     d = uni["tw"][0][16]; tw = [r[0] for r in uni["tw"]]; us = [r[0] for r in uni["us"]]
@@ -71,14 +80,15 @@ def run(uni):
     def safe(f, *a):
         try: return f(*a)
         except Exception as e: print("⚠️ 報價沒抓到：", f.__name__, type(e).__name__, e); return {}
-    with ThreadPoolExecutor(4) as e:
-        a = e.submit(safe, twse, ["tse_t00.tw","otc_o00.tw",*hot]); b = e.submit(safe, yahoo, ys, TZ); c = e.submit(safe, yahoo, [s for _,s in US]+us, NY); f = e.submit(safe, tmf); A, Y, U, F = a.result(), b.result(), c.result(), f.result()
-    live = {}; put = lambda n,p,y,l: live.__setitem__(n, [p, p-y, p/y-1, l])
+    with ThreadPoolExecutor(5) as e:
+        a = e.submit(safe, twse, ["tse_t00.tw","otc_o00.tw",*hot]); b = e.submit(safe, yahoo, ["^TWII","^TWOII",*ys], TZ); c = e.submit(safe, yahoo, [s for _,s in US]+us, NY); f = e.submit(safe, fut, "TMF"); g = e.submit(safe, fut, "TXF", (1,)); A, Y, U, F, N = (z.result() for z in (a,b,c,f,g))
+    live = {}; put = lambda n,t,p,y,l: live.__setitem__(n, [p, p-y, p/y-1, l, t.isoformat()])
+    if N: put("台指期夜盤", *N)
     if F: put("微台近月", *F)
-    for n,k in (("加權指數","t00"),("櫃買指數","o00")):
-        if k in A: put(n, *A[k][1:])
+    for n,k,s in (("加權指數","t00","^TWII"),("櫃買指數","o00","^TWOII")):
+        if z := A.get(k) or Y.get(s): put(n, *z)                       # 證交所沒回應就用 Yahoo
     for n,s in US:
-        if s in U: put(n, *U[s][1:])
+        if s in U: put(n, *U[s])
     L, q = [], {"tw":{}, "us":{}}; I = {}
     for mk in q:
         for r in uni[mk]:

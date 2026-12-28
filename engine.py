@@ -114,8 +114,10 @@ if __name__ == "__main__":
     big = stock_data.big()                                                     # 大盤：季線、三大法人、成交值
     dc = mins[mins.day]; dc = dc.groupby(dc.t.dt.date).close.last(); a,b = dc.iloc[-2:]                      # 微台日盤收盤（換月已調整）
     stk["idx"] = [["台指期","微台近月",float(b),float(b-a),float(b/a-1),str(dc.index[-1])]]+[q for q in stk.get("idx",[]) if q[0]!="台指期"]
-    try: stk["live"], uni["q"] = quotes.run(uni); json.dump(uni, open("all.json","w"), ensure_ascii=False, separators=(",",":"))      # 當下報價，只給人看
-    except Exception as e: stk["live"] = {}; uni.pop("q",None); print("⚠️ 當下報價沒抓到，先顯示收盤價：", type(e).__name__, e)
+    live = {}
+    try: live, uni["q"] = quotes.run(uni); json.dump(uni, open("all.json","w"), ensure_ascii=False, separators=(",",":"))      # 當下報價，只給人看
+    except Exception as e: uni.pop("q",None); print("⚠️ 當下報價沒抓到，先顯示收盤價：", type(e).__name__, e)
+    stk["live"], stk["live_msg"] = quotes.keep(live, old.get("live"), stk["idx"])
     stk["news"] = news.run(old.get("news"))                                  # 首頁新聞標題
     json.dump(stk, open("stocks.json","w"), ensure_ascii=False)
     web.build(res, dres, data["D"], market.compute(mins, dres, big, nt), stk, uni, big)

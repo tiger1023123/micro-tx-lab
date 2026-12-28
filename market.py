@@ -56,7 +56,7 @@ def compute(m, dres, B, N=None):
     # 首頁＝今日。@@K線@@ 由 web.py 換成K線圖。更新按鈕會叫「手動更新按鈕」排程執行一次 engine.py
     page = f'''<section id="pW"><div class="hero"><div class="wrap"><p class="when" id="vt">{title}</p><h1 id="vw" class="{cls}">{word}</h1><p class="lead" id="vs">在月線、季線{"之上" if v>0 else "之下" if v<0 else "之間"}。這是現況，不是預測</p>
 <div class="ctl"><button class="pri" data-upd>更新</button><label id="try" {att}><span>現在價格</span><input type="number" id="now" inputmode="numeric" min="1000" step="1" placeholder="例如 @@現價@@"></label></div><p class="hint">按「更新」會抓一次當下報價，約 2～4 分鐘。趨勢用收盤價判斷；填入現在的微台價格，可以馬上重新判斷。</p>
-<p class="upd" data-built="{now.timestamp():.0f}"><b data-msg role="status">最後更新 {now:%m/%d %H:%M}</b><span>{data}</span></p></div>@@K線@@</div>
+<p class="upd" data-built="{now.timestamp():.0f}"><b data-msg role="status">最後更新 {now:%m/%d %H:%M}</b><span>{data}</span><span>@@報價@@</span></p></div>@@K線@@</div>
 <div class="wrap"><h2>今天會晃多大</h2><div class="rngs"><div><span>一般</span><b class="num">{f0(usual)} 點</b><small>1 口約 {f0(usual*10)} 元</small></div><div><span>晃比較大的日子</span><b class="num">{f0(big)} 點</b><small>1 口約 {f0(big*10)} 元</small></div></div><p class="note">日盤最高到最低的差距。過去 5 年，77% 的日子沒有超過「{f0(big)} 點」。停損設得比平常的晃動還小，很容易被掃掉。</p>
 <h2>今天怎麼做</h2><div class="acts">{do}</div>
 @@新聞@@<h2>大盤現況</h2><ul class="why" id="vy">{li}</ul>

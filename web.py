@@ -80,7 +80,8 @@ def market_rows(sid, s, r, tf, stk):
 
 def ticker(idx, live):
     """首頁跑馬燈。內容放兩份，才能無縫循環。有當下報價就用當下的，沒有就用收盤價"""
-    idx = [(n,*(live.get(n) or (v,c,p,d[5:].replace("-","/")+" 收盤"))) for _,n,v,c,p,d in idx]
+    idx = [(n,*((live.get(n) or [])[:4] or (v,c,p,d[5:].replace("-","/")+" 收盤"))) for _,n,v,c,p,d in idx]
+    if live.get("台指期夜盤"): idx.insert(0, ("台指期夜盤",*live["台指期夜盤"][:4]))
     one = "".join(f'<li><span>{n}</span><b class="num">{v:,.2f}</b><em class="{"g" if c>0 else "r" if c<0 else ""}">{"▲" if c>0 else "▼" if c<0 else ""} {abs(c):,.2f}（{pct(p,2)}）</em><small>{d}</small></li>' for n,v,c,p,d in idx)
     return f'<div id="tick" role="region" aria-label="微台、台股和美股大盤報價"><div class="run"><ul>{one}</ul><ul aria-hidden="true">{one}</ul></div></div>'
 
@@ -178,7 +179,7 @@ def build(res, dres, dd, today, stk, uni, B):
 <header class="top"><button class="logo" data-go="W" aria-label="回到首頁"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v24M16 8v20M24 3v22"/><rect x="5" y="9" width="6" height="12" rx="1.5"/><rect class="o" x="13" y="14" width="6" height="9" rx="1.5"/><rect x="21" y="6" width="6" height="13" rx="1.5"/></svg>微台策略實驗室</button><nav aria-label="選擇頁面">{nav}</nav></header><main>
 {ticker(stk["idx"], stk.get("live") or {})}
 <div id="sub" hidden><div class="wrap">{sub}</div></div>
-{today.replace("@@現價@@", f'{(stk.get("live") or {}).get("微台近月",[dd.c.iloc[-1]])[0]:.0f}').replace("@@K線@@", hero_candles(dd)).replace("@@新聞@@", news.block(stk.get("news")))}
+{today.replace("@@現價@@", f'{(stk.get("live") or {}).get("微台近月",[dd.c.iloc[-1]])[0]:.0f}').replace("@@報價@@", stk.get("live_msg") or "").replace("@@K線@@", hero_candles(dd)).replace("@@新聞@@", news.block(stk.get("news")))}
 {stock_page("T","tw","台股",stk,names,uni,B)}{stock_page("U","us","美股",stk,names,uni,B)}
 <section id="pS" class="wrap" hidden><h1>策略</h1><p class="lead">同一個策略，在台指期、台股、美股都測一次，看它到底可不可行。</p><div class="seg" id="view"><button data-v="T">跨市場前 5 名</button><button data-v="A">全部 {n} 個</button></div><p class="note" id="count"></p><div class="filter" id="filter" hidden><select id="tf" aria-label="週期">{tfs}</select><select id="sort" aria-label="排序"><option value="rank">最值得研究</option><option value="net">賺最多</option><option value="dd">最大回撤最小</option><option value="no">最新測試</option></select></div><div id="list">{cards}</div><p class="note">另外 {len(old)} 個目前不能用的策略，收在 <button class="lk" data-go="R">待研究</button>。</p></section>
 <section id="pR" class="wrap" hidden><h1>待研究</h1><p class="lead">{len(old)} 個目前不能用的策略。沒有刪掉，規則、成績、程式碼都在，有空再拿出來研究。</p><p class="note">收進來的標準：在台指期扣掉最賺的一年後沒有賺，而且在台股、美股也沒有達到可行。每次更新會自動重新檢查，變好就會回到策略清單。</p>{shelf}</section>
