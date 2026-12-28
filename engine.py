@@ -4,7 +4,7 @@ import pandas as pd, numpy as np, json, html, os, datetime as dt
 from strategies import STRATEGIES
 from day_strategies import DAY
 from swing_strategies import SWING
-import day_engine, swing_engine, charts, web, market, codes, stocks, universe, stock_data, news
+import day_engine, swing_engine, charts, web, market, codes, stocks, universe, stock_data, news, quotes
 CAP, FEE, TAX, SLIP, PV = 300000, 30, 0.00002, 2, 10
 TF = {"5":"5分K","15":"15分K","D":"日K","45":"45分K","60":"60分K"}
 DAILY = "https://raw.githubusercontent.com/Acacer22100/taifex/HEAD/lab-v3/data/curated/"
@@ -106,7 +106,7 @@ if __name__ == "__main__":
         uni, wide = universe.run(new); json.dump(uni, open("all.json","w"), ensure_ascii=False, separators=(",",":"))
         stk["wide"] = wide or old["wide"]; stk["wide_end"] = stk["us"]["end"]
     except Exception as e:
-        uni = json.load(open("all.json")); stk["wide"], stk["wide_end"] = old["wide"], old["wide_end"]; print("⚠️ 全市場資料這次沒抓到，沿用上一次的：", type(e).__name__, e)
+        uni = json.load(open("all.json")); uni.pop("q",None); stk["wide"], stk["wide_end"] = old["wide"], old["wide_end"]; print("⚠️ 全市場資料這次沒抓到，沿用上一次的：", type(e).__name__, e)
     stk["us"]["six"] = stk["us"]["sum"]; stk["us"]["sum"] = {k:v for k,v in stk["wide"].items() if k[0] != "_"}; stk["us"]["wstart"] = stk["wide"]["_start"]
     for mk,nm in (("tw","台股"),("us","美股")): v = [r[4] for r in uni[mk]]; print(nm, "資料到", max(r[16] for r in uni[mk]), len(v), "檔，分數", {k: v.count(k) for k in sorted({z for z in v if z is not None})}, "不評", v.count(None))
     try: nt = official_night()
@@ -114,6 +114,8 @@ if __name__ == "__main__":
     big = stock_data.big()                                                     # 大盤：季線、三大法人、成交值
     dc = mins[mins.day]; dc = dc.groupby(dc.t.dt.date).close.last(); a,b = dc.iloc[-2:]                      # 微台日盤收盤（換月已調整）
     stk["idx"] = [["台指期","微台近月",float(b),float(b-a),float(b/a-1),str(dc.index[-1])]]+[q for q in stk.get("idx",[]) if q[0]!="台指期"]
+    try: stk["live"], uni["q"] = quotes.run(uni); json.dump(uni, open("all.json","w"), ensure_ascii=False, separators=(",",":"))      # 當下報價，只給人看
+    except Exception as e: stk["live"] = {}; uni.pop("q",None); print("⚠️ 當下報價沒抓到，先顯示收盤價：", type(e).__name__, e)
     stk["news"] = news.run(old.get("news"))                                  # 首頁新聞標題
     json.dump(stk, open("stocks.json","w"), ensure_ascii=False)
     web.build(res, dres, data["D"], market.compute(mins, dres, big, nt), stk, uni, big)

@@ -22,6 +22,7 @@ python3 -m http.server 8000  # 在瀏覽器開 http://localhost:8000 預覽
 | `day_engine.py`、`swing_engine.py` | 當沖、波段回測引擎 |
 | `stocks.py`、`universe.py`、`stock_data.py`、`judge.py` | 股票驗證、全市場判斷、資料來源、判斷規則 |
 | `market.py` | 台指期今日現況 |
+| `quotes.py` | 跑馬燈和個股的當下報價（期交所、證交所、Yahoo），只給人看，不進回測 |
 | `news.py` | 首頁新聞標題（鉅亨網、經濟日報、MoneyDJ 的 RSS） |
 | `web.py`、`style.css`、`app.js` | 網頁內容、外觀、互動 |
 | `pine.py`、`codes.py`、`check_pine.*` | TradingView 程式碼的產生和比對 |

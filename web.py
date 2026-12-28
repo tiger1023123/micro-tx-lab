@@ -78,10 +78,11 @@ def market_rows(sid, s, r, tf, stk):
         out += f'<li><div>{chip(n,q["g"])}</div><p>{q["n"]} 檔有 {q["win"]} 檔賺錢，{q["beat"]} 檔贏過買進抱著。平均每年 <b>{pct(q["ann"])}</b>；買進抱著是 {pct(q["hann"])}。最大回撤平均 {q["dd"]:.0%}，抱著 {q["hdd"]:.0%}。</p><details class="plain"><summary>看其中 6 檔熱門股</summary><table class="cm"><thead><tr><th>股票</th><th>策略每年</th><th>抱著每年</th><th>策略最大回撤</th></tr></thead><tbody>{rows}</tbody></table></details></li>'
     return f'<ul class="mks">{out}</ul>'
 
-def ticker(idx):
-    """首頁跑馬燈。內容放兩份，才能無縫循環"""
-    one = "".join(f'<li><span>{n}</span><b class="num">{v:,.2f}</b><em class="{"g" if c>0 else "r" if c<0 else ""}">{"▲" if c>0 else "▼" if c<0 else ""} {abs(c):,.2f}（{pct(p,2)}）</em><small>{d[5:].replace("-","/")} 收盤</small></li>' for _,n,v,c,p,d in idx)
-    return f'<div id="tick" role="region" aria-label="台股和美股大盤收盤價"><div class="run"><ul>{one}</ul><ul aria-hidden="true">{one}</ul></div></div>'
+def ticker(idx, live):
+    """首頁跑馬燈。內容放兩份，才能無縫循環。有當下報價就用當下的，沒有就用收盤價"""
+    idx = [(n,*(live.get(n) or (v,c,p,d[5:].replace("-","/")+" 收盤"))) for _,n,v,c,p,d in idx]
+    one = "".join(f'<li><span>{n}</span><b class="num">{v:,.2f}</b><em class="{"g" if c>0 else "r" if c<0 else ""}">{"▲" if c>0 else "▼" if c<0 else ""} {abs(c):,.2f}（{pct(p,2)}）</em><small>{d}</small></li>' for n,v,c,p,d in idx)
+    return f'<div id="tick" role="region" aria-label="微台、台股和美股大盤報價"><div class="run"><ul>{one}</ul><ul aria-hidden="true">{one}</ul></div></div>'
 
 def verdict_tw(U, B):
     """台股個股判斷：現況、準不準、什麼時候失效"""
@@ -175,9 +176,9 @@ def build(res, dres, dd, today, stk, uni, B):
 <meta name="claude:search" content="台指期、台股、美股的策略驗證網站。三個市場各有一頁，列出目前的趨勢、三大法人、成交量，台股個股附上判斷和過去準確度；策略獨立一區，每個策略標出在三個市場可不可行，附進出場條件、成績和 TradingView、Python 程式碼。天空藍主視覺，配上真實K線。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;600;700&display=swap"><link rel="stylesheet" href="style.css"></head><body>
 <header class="top"><button class="logo" data-go="W" aria-label="回到首頁"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4v24M16 8v20M24 3v22"/><rect x="5" y="9" width="6" height="12" rx="1.5"/><rect class="o" x="13" y="14" width="6" height="9" rx="1.5"/><rect x="21" y="6" width="6" height="13" rx="1.5"/></svg>微台策略實驗室</button><nav aria-label="選擇頁面">{nav}</nav></header><main>
-{ticker(stk["idx"])}
+{ticker(stk["idx"], stk.get("live") or {})}
 <div id="sub" hidden><div class="wrap">{sub}</div></div>
-{today.replace("@@K線@@", hero_candles(dd)).replace("@@新聞@@", news.block(stk.get("news")))}
+{today.replace("@@現價@@", f'{(stk.get("live") or {}).get("微台近月",[dd.c.iloc[-1]])[0]:.0f}').replace("@@K線@@", hero_candles(dd)).replace("@@新聞@@", news.block(stk.get("news")))}
 {stock_page("T","tw","台股",stk,names,uni,B)}{stock_page("U","us","美股",stk,names,uni,B)}
 <section id="pS" class="wrap" hidden><h1>策略</h1><p class="lead">同一個策略，在台指期、台股、美股都測一次，看它到底可不可行。</p><div class="seg" id="view"><button data-v="T">跨市場前 5 名</button><button data-v="A">全部 {n} 個</button></div><p class="note" id="count"></p><div class="filter" id="filter" hidden><select id="tf" aria-label="週期">{tfs}</select><select id="sort" aria-label="排序"><option value="rank">最值得研究</option><option value="net">賺最多</option><option value="dd">最大回撤最小</option><option value="no">最新測試</option></select></div><div id="list">{cards}</div><p class="note">另外 {len(old)} 個目前不能用的策略，收在 <button class="lk" data-go="R">待研究</button>。</p></section>
 <section id="pR" class="wrap" hidden><h1>待研究</h1><p class="lead">{len(old)} 個目前不能用的策略。沒有刪掉，規則、成績、程式碼都在，有空再拿出來研究。</p><p class="note">收進來的標準：在台指期扣掉最賺的一年後沒有賺，而且在台股、美股也沒有達到可行。每次更新會自動重新檢查，變好就會回到策略清單。</p>{shelf}</section>
@@ -188,7 +189,7 @@ def build(res, dres, dd, today, stk, uni, B):
 <section id="pH" class="wrap" hidden><h1>說明</h1><ol class="steps"><li><b>先選市場</b><span>台指期、台股、美股各自一頁，看趨勢、三大法人和成交量。</span></li><li><b>到「策略」看能不能用</b><span>每個策略都標出在三個市場是可行、觀察中，還是不可行。不能用的收在「待研究」。</span></li><li><b>複製程式碼</b><span>策略頁裡面的「程式碼」，貼到 TradingView 看進出場箭頭。</span></li><li><b>台指期再算口數</b><span>確認 30 萬的保證金夠不夠。</span></li></ol>
 <p>綠色是漲、是賺；紅色是跌、是賠。這裡不會下單，也沒有連到券商。每天 15:00 和 20:00 各嘗試新增 1 個策略。</p>
 <details class="in" open><summary>網站什麼時候自動更新</summary><table class="cm"><thead><tr><th>時間</th><th>會有的新資料</th></tr></thead><tbody><tr><td>08:10（週二～六）</td><td>台指期夜盤收盤、美股收盤</td></tr><tr><td>09:50（週二～六）</td><td>夜盤逐分鐘資料，策略訊號算到清晨 05:00</td></tr><tr><td>15:00（每天）</td><td>台指期日盤、台股收盤，新增 1 個策略</td></tr><tr><td>20:00（每天）</td><td>三大法人，新增 1 個策略</td></tr></tbody></table><p class="note">時間都排在資料公布之後，每次要跑幾分鐘。資料偶爾會晚到，那就會在下一次補上。假日沒有開盤，行情不會變。首頁的新聞每次更新都會重抓。</p></details>
-<details class="in"><summary>按「更新」會發生什麼事</summary><p>會重抓最新行情，重算三個市場的判斷和全部策略，大約 2～4 分鐘，會用到你的 Claude 用量。盤中按更新，價格不會變，因為免費資料是收盤後才公布。盤中請看 TradingView 的價格，填進首頁的「現在價格」。</p></details>
+<details class="in"><summary>按「更新」會發生什麼事</summary><p>會重抓最新行情，重算三個市場的判斷和全部策略，大約 2～4 分鐘，會用到你的 Claude 用量。跑馬燈和個股的報價，是按下更新後抓的那一刻，旁邊會寫時間；抓完就固定，不會自己跳動，要看新的就再按一次。少數報價會晚 15～20 分鐘。趨勢、判斷和策略一律用收盤價算，盤中不會變。</p></details>
 <details class="in"><summary>策略怎麼排名、怎麼評級</summary><p>可行 2 分、觀察中 1 分、不可行 0 分，三個市場加起來排名。同分時，看台指期扣掉最賺的一年後，承受同樣的回撤能賺多少。</p><p>台指期的可行：總共有賺、三段時間都賺，而且不太像靠運氣。日K 策略沒有分三段計算，最高是觀察中。台股和美股的標準，寫在各自的頁面。</p><p>測得越多，排前面的越可能只是運氣好。</p></details>
 <details class="in"><summary>看不懂的詞</summary><dl class="terms">{"".join(f"<div><dt>{a}</dt><dd>{b}</dd></div>" for a,b in terms)}</dl></details>
 <details class="in"><summary>回測限制</summary><ul class="lim"><li>本金 30 萬、固定 1 口。手續費每邊 30 元、期交稅 0.002%、滑價每邊 2 點。</li><li>45分、60分波段的換月價差已調整，換月成本也有計入。</li><li>用小台價格代替微台。行情來自第三方整理的券商與期交所資料。</li><li>短線策略用 1 分K 檢查停損停利；同一分鐘都碰到時算停損。結算日 13:30 平倉。</li><li>對照：2020 年 3 月起抱 1 口多單不動，約賺 {f0(dres["_hold"]["net"])} 元，最大回撤 {dres["_hold"]["ddp"]:.0%}。</li></ul></details>

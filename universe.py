@@ -59,8 +59,10 @@ def load_us():
     new = json.loads(SD.get(M+"us/k_new.json")); G = json.loads(SD.get(M+"us/groups.json")); lt = json.loads(SD.get(M+"us/latest.json")); etf = {x["s"] for x in lt["etf"]}|{x["s"] for x in lt["index"]}
     code = [c for c in new if not c.startswith("^")]
     def one(c):
-        try: u = json.loads(SD.get(M+f"us/k/{c}.json"))
-        except Exception: return c, None
+        for k in range(3):                                                   # 偶爾會斷線，再試一次
+            try: u = json.loads(SD.get(M+f"us/k/{c}.json")); break
+            except Exception: u = None
+        if u is None: return c, None
         a = np.array([u["t"],u["o"],u["h"],u["l"],u["c"],u["v"]],dtype=object).T.tolist(); L = a[-1][0]; a += [z for z in new[c] if z[0] > L]
         x = pd.DataFrame(a, columns=["t","o","h","l","c","v"]).astype(float); x["day"] = pd.to_datetime(x.t, unit="D").dt.date; return c, x
     with ThreadPoolExecutor(24) as e: R = dict(e.map(one, code))
