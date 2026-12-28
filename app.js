@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), n0=v=>Ma
 const money=v=>`<b class="${v>0?'g':'r'}">${v>0?'賺':'賠'} ${n0(Math.abs(v))}</b>`;
 const day=t=>`${t.slice(0,4)}/${t.slice(4,6)}/${t.slice(6,8)}`, clock=t=>`${t.slice(8,10)}:${t.slice(10,12)}`, sl=d=>d.replaceAll('-','/');
 const CAP=300000, state={tab:'W',view:'T',cs:'S24',lang:'tv',mk:'',tf:'A',sort:'rank',pick:['S19','S20'],fee:30,slip:2,lots:1,margin:+$('#pF').dataset.margin,A:'S24',B:'S25',mode:'to'};
-const files={}, load=f=>files[f]??=fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete files[f];throw new Error('資料沒有載入成功，請重新整理網頁再試一次。')});
+const files={}, load=f=>files[f]??=fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>{delete files[f];throw new Error('資料沒有載入成功，請重新整理網頁再試一次。')});
 const fail=(el,e)=>{el.innerHTML=`<p class="r">${esc(e.message)}</p>`};
 
 // 分頁

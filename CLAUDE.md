@@ -11,6 +11,7 @@
 
 ## 規則（沿用排程的既有設定）
 - `index.html` 和 json 由 `engine.py` 產生，不要手改；`settings.json`、`pine_check.json`、`tf_table.json` 例外，不是 `engine.py` 產生的。
+- `style.css`、`app.js` 會被 `engine.py` 寫進 `index.html`（避免手機留著舊外觀），改完要重跑 `engine.py`，三個檔一起更新。
 - 評級標準、`judge.py` 的判斷規則、回測規格（本金 30 萬、手續費每邊 30 元、期交稅 0.002%、滑價每邊 2 點、固定 1 口）不要改，除非使用者要求。
 - 不可因為成績不好就調參數重跑，不可偷看未來資料，不可用假資料。
 - 綠漲紅跌、綠賺紅賠。給人看的文字只用策略名稱，不寫 S 編號。

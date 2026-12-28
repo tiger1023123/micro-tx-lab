@@ -195,4 +195,6 @@ def build(res, dres, dd, today, stk, uni, B):
 </section></main>
 <footer><div class="wrap"><p>歷史回測，不代表未來獲利，也不是投資建議。</p></div></footer>
 <script src="app.js"></script></body></html>'''
+    # 外觀和互動直接寫進網頁，手機才不會拿舊的 style.css、app.js 配新網頁。要改外觀還是改 style.css，再跑 engine.py
+    page = page.replace('<link rel="stylesheet" href="style.css">', "<style>"+open("style.css").read()+"</style>").replace('<script src="app.js"></script>', "<script>"+open("app.js").read()+"</script>")
     open("index.html","w").write(page)
